@@ -3,6 +3,9 @@ title: "Kafka under the hood: a binary protocol over TCP"
 date: 2026-12-05
 description: "What binary over TCP means in Kafka, how metadata directs clients to brokers, and why producers and consumers send different requests."
 tags: [kafka, networking]
+slug: kafka-producer-on-the-wire
+series: Kafka Under the Hood
+part: 1
 ---
 
 I wanted to understand what happens between a Kafka client and a broker. In application code, I call `send()` or `poll()`, and the library takes care of the rest. The docs describe this as a binary protocol over TCP. But what does that mean for the record I'm sending?

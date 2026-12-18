@@ -85,22 +85,50 @@ test('build and exporter agree on drafts, series, assets, and explicit tags', (t
   fs.mkdirSync(path.join(folder, 'images'));
   fs.writeFileSync(path.join(folder, 'images/chart.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
   fs.writeFileSync(path.join(folder, 'sample.sql'), 'SELECT 1;');
+  const downloads = {
+    'evidence/sample.pcapng': Buffer.from([0x0a, 0x0d, 0x0d, 0x0a]),
+    'src/main/kotlin/Producer.kt': Buffer.from('fun main() = println("wire")'),
+    'client/main.go': Buffer.from('package main'),
+    'client/go.mod': Buffer.from('module example.com/wire'),
+    'experiment.md': Buffer.from('Run the lab.'),
+    'build.gradle.kts': Buffer.from('plugins { application }'),
+  };
+  for (const [file, bytes] of Object.entries(downloads)) {
+    fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+    fs.writeFileSync(path.join(folder, file), bytes);
+  }
+  for (const directory of ['build', '.gradle']) {
+    fs.mkdirSync(path.join(folder, directory));
+    fs.writeFileSync(path.join(folder, directory, 'cache.json'), '{}');
+  }
   post(root, '2026-10-11-next', source('series: Example\npart: 2\ndraft: true # unpublished'));
   const run = (script, ...args) => execFileSync(process.execPath, [path.join(isolatedSite, script), ...args], { encoding: 'utf8' });
   run('build.mjs');
   const out = path.join(isolatedSite, '_site');
+  for (const [file, bytes] of Object.entries(downloads)) {
+    assert.deepEqual(fs.readFileSync(path.join(out, 'posts/example', file)), bytes);
+  }
+  for (const directory of ['build', '.gradle']) {
+    assert.equal(fs.existsSync(path.join(out, 'posts/example', directory)), false);
+  }
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   assert.match(home, /src="\/posts\/example\/images\/chart.svg"/);
   assert.match(home, /coming soon/);
+  const landing = fs.readFileSync(path.join(out, 'series/example/index.html'), 'utf8');
+  assert.match(landing, /planned/);
+  assert.doesNotMatch(landing, /href="\/posts\/next\//);
+  assert.match(fs.readFileSync(path.join(out, 'posts/example/index.html'), 'utf8'), /href="\/series\/example\//);
   assert.equal(fs.existsSync(path.join(out, 'posts/next/index.html')), false);
-  assert.equal(checkLinks(out).pages, 5);
+  assert.equal(checkLinks(out).pages, 6);
   run('devto.mjs');
   const exported = fs.readFileSync(path.join(root, 'devto/part1-example.md'), 'utf8');
   assert.match(exported, /tags: clickhouse, kafka, database, dataengineering/);
   assert.match(exported, /https:\/\/maksim-gr.github.io\/posts\/example\/images\/chart.svg/);
   assert.equal(fs.readdirSync(path.join(root, 'devto')).length, 1);
   run('build.mjs', '--drafts');
-  assert.equal(checkLinks(out).pages, 6);
+  assert.equal(checkLinks(out).pages, 7);
+  assert.match(fs.readFileSync(path.join(out, 'posts/next/index.html'), 'utf8'), /Previous: <a href="\/posts\/example\//);
+  assert.match(fs.readFileSync(path.join(out, 'posts/example/index.html'), 'utf8'), /Next in/);
   const builtHome = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   post(root, '2026-10-11-next', source('draft: true\nseries: Example\npart: invalid'));
   for (const script of ['build.mjs', 'devto.mjs']) {
@@ -123,4 +151,26 @@ test('link checker catches missing files, fragments, duplicate IDs, and decodes 
     assert.match(error.message, /duplicate id/);
     return true;
   });
+});
+
+
+test('series landing URLs reject empty slugs and distinct names with the same slug', (t) => {
+  const root = fixture(t);
+  post(root, '2026-10-10-first', source('series: "C++"\npart: 1'));
+  post(root, '2026-10-11-second', source('series: "C#"\npart: 2\ndraft: true'));
+  assert.throws(() => readPosts(path.join(root, 'posts')), /colliding series slug/);
+  fs.writeFileSync(path.join(root, 'posts/2026-10-11-second/post.md'), source('series: "!!!"\npart: 2'));
+  assert.throws(() => readPosts(path.join(root, 'posts')), /invalid or colliding series slug/);
+});
+
+test('numbered series folders retain their explicit public URL slug', (t) => {
+  const root = fixture(t);
+  post(root, 'kafka-01-producer-on-the-wire', source('slug: kafka-producer-on-the-wire\nseries: Kafka Under the Hood\npart: 1'));
+  assert.equal(readPosts(path.join(root, 'posts'))[0].slug, 'kafka-producer-on-the-wire');
+  post(root, 'kafka-02-wire-protocol', source('slug: kafka-producer-on-the-wire\nseries: Kafka Under the Hood\npart: 2'));
+  assert.throws(() => readPosts(path.join(root, 'posts')), /duplicate post slug/);
+  for (const slug of ['""', '42', '"../escape"']) {
+    fs.writeFileSync(path.join(root, 'posts/kafka-02-wire-protocol/post.md'), source(`slug: ${slug}`));
+    assert.throws(() => readPosts(path.join(root, 'posts')));
+  }
 });

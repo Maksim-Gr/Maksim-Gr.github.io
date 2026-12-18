@@ -23,7 +23,7 @@ export function parseFrontMatter(source, file = 'post.md') {
     fail('"tags" must be an array of strings with usable slugs');
   }
   if (meta.draft !== undefined && typeof meta.draft !== 'boolean') fail('"draft" must be a boolean');
-  for (const key of ['series', 'tested_on']) {
+  for (const key of ['series', 'tested_on', 'slug']) {
     if (meta[key] !== undefined && (typeof meta[key] !== 'string' || !meta[key].trim())) fail(`"${key}" must be a nonempty string`);
   }
   if (meta.series !== undefined || meta.part !== undefined) {
@@ -37,11 +37,12 @@ export function readPosts(postsDir) {
   const slugs = new Set();
   const topics = new Map();
   const series = new Map();
+  const seriesSlugs = new Map();
   return fs.readdirSync(postsDir).sort().flatMap((dir) => {
     const file = path.join(postsDir, dir, 'post.md');
     if (!fs.existsSync(file)) return [];
     const { meta, body } = parseFrontMatter(fs.readFileSync(file, 'utf8'), file);
-    const slug = dir.replace(/^\d{4}-\d{2}-\d{2}-/, '');
+    const slug = meta.slug ?? dir.replace(/^\d{4}-\d{2}-\d{2}-/, '');
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)) throw new Error(`${file}: invalid or duplicate post slug "${slug}"`);
     slugs.add(slug);
     for (const tag of meta.tags) {
@@ -50,6 +51,11 @@ export function readPosts(postsDir) {
       topics.set(topic, tag);
     }
     if (meta.series) {
+      const seriesSlug = slugify(meta.series);
+      if (!seriesSlug || (seriesSlugs.has(seriesSlug) && seriesSlugs.get(seriesSlug) !== meta.series)) {
+        throw new Error(`${file}: invalid or colliding series slug for "${meta.series}"`);
+      }
+      seriesSlugs.set(seriesSlug, meta.series);
       const parts = series.get(meta.series) ?? new Set();
       if (parts.has(meta.part)) throw new Error(`${file}: duplicate part ${meta.part} in "${meta.series}"`);
       parts.add(meta.part);

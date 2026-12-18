@@ -1,0 +1,5 @@
+Kafka: 4.1.2
+Docker server: 29.8.2
+go version go1.27.5 darwin/arm64
+TShark (Wireshark) 5.0.0 (Git commit ee5c496dbbd8).
+Platform: macOS-27.2.1-arm64-arm-64bit-Mach-O

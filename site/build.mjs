@@ -24,7 +24,7 @@ const outDir = path.join(siteDir, '_site');
 const includeDrafts = process.argv.includes('--drafts');
 
 // Files next to post.md that are published with the post (scripts, images).
-const PUBLISHED_EXTENSIONS = new Set(['.sql', '.json', '.sh', '.py', '.yml', '.xml', '.png', '.jpg', '.jpeg', '.svg', '.gif', '.webp']);
+const PUBLISHED_EXTENSIONS = new Set(['.sql', '.json', '.sh', '.py', '.yml', '.xml', '.png', '.jpg', '.jpeg', '.svg', '.gif', '.webp', '.pcapng', '.kt', '.kts', '.go', '.mod', '.md', '.txt', '.tsv']);
 
 const escapeHtml = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -213,15 +213,17 @@ function seriesNav(p) {
     if (q.unpublished) return `<li><span class="soon">${escapeHtml(q.title)} (coming soon)</span></li>`;
     return `<li><a href="${q.url}">${escapeHtml(q.title)}</a></li>`;
   }).join('');
-  return `<nav class="series" aria-label="Series"><p>Part ${p.part} of the series <em>${escapeHtml(p.series)}</em></p><ol>${items}</ol></nav>`;
+  return `<nav class="series" aria-label="Series"><p>Part ${p.part} of the series <a href="/series/${slugify(p.series)}/">${escapeHtml(p.series)}</a></p><ol>${items}</ol></nav>`;
 }
 
 function seriesNext(p) {
   if (!p.series) return '';
+  const previous = seriesParts(p).filter((q) => !q.unpublished && q.part < p.part).at(-1);
+  const prev = previous ? `<p class="series-previous">Previous: <a href="${previous.url}">Part ${previous.part}: ${escapeHtml(previous.title)}</a></p>` : '';
   const next = seriesParts(p).find((q) => q.part === p.part + 1);
-  if (!next) return '';
+  if (!next) return prev;
   const title = `Part ${next.part}: ${escapeHtml(next.title)}`;
-  return `<p class="series-next">Next in <em>${escapeHtml(p.series)}</em>: ${next.unpublished ? `<span class="soon">${title} (coming soon)</span>` : `<a href="${next.url}">${title}</a>`}</p>`;
+  return `${prev}<p class="series-next">Next in <em>${escapeHtml(p.series)}</em>: ${next.unpublished ? `<span class="soon">${title} (coming soon)</span>` : `<a href="${next.url}">${title}</a>`}</p>`;
 }
 
 // Output
@@ -269,7 +271,8 @@ ${seriesNext(p)}
   }));
   // Scripts, configs and images next to the post, including subfolders (e.g. a lab's config files).
   for (const f of fs.readdirSync(path.join(postsDir, p.dir), { recursive: true })) {
-    if (PUBLISHED_EXTENSIONS.has(path.extname(f).toLowerCase())) {
+    if (f.split(path.sep).some(part => part === 'build' || part === '.gradle')) continue;
+    if (f !== 'post.md' && PUBLISHED_EXTENSIONS.has(path.extname(f).toLowerCase())) {
       const target = path.join(outDir, 'posts', p.slug, f);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.copyFileSync(path.join(postsDir, p.dir, f), target);
@@ -283,6 +286,15 @@ writeFile('index.html', layout({
   url: '/',
   body: `<p class="intro">${escapeHtml(SITE.description)}</p>\n${postEntries(posts)}`,
 }));
+
+// Landing pages include planned titles, without publishing draft article pages.
+for (const name of new Set(posts.filter((p) => p.series).map((p) => p.series))) {
+  const parts = seriesParts({ series: name });
+  writeFile(`series/${slugify(name)}/index.html`, layout({
+    title: name, description: `Articles in ${name}`, url: `/series/${slugify(name)}/`,
+    body: `<h1>${escapeHtml(name)}</h1><p>${name === 'Kafka Under the Hood' ? 'Follow Kafka from TCP bytes to broker routing, storage, replication and consensus. Start with the protocol, then trace the producer and consumer through the system.' : 'Read the series in order.'}</p><ol>${parts.map((p) => `<li>${p.unpublished ? `<span class="soon">${escapeHtml(p.title)} (planned)</span>` : `<a href="${p.url}">${escapeHtml(p.title)}</a>`}</li>`).join('')}</ol>`,
+  }));
+}
 
 const tags = [...new Set(posts.flatMap((p) => p.tags))].sort();
 writeFile('topics/index.html', layout({

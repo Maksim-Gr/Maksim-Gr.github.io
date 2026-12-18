@@ -1,0 +1,14 @@
+127.0.0.1:19092 ApiVersions v0 request: 00 00 00 0C 00 12 00 00 00 00 00 2A 00 02 63 31
+127.0.0.1:19092 Metadata supported: 0..13; selecting v7
+broker 1 -> 127.0.0.1:19092
+broker 2 -> 127.0.0.1:29092
+broker 3 -> 127.0.0.1:39092
+orders-0 -> broker 3 epoch 0 replicas [3 1 2] ISR [3 1 2]
+orders-1 -> broker 1 epoch 0 replicas [1 2 3] ISR [1 2 3]
+orders-2 -> broker 2 epoch 0 replicas [2 3 1] ISR [2 3 1]
+127.0.0.1:19092 ApiVersions v0 request: 00 00 00 0C 00 12 00 00 00 00 00 2A 00 02 63 31
+127.0.0.1:19092 Metadata supported: 0..13; selecting v7
+127.0.0.1:29092 ApiVersions v0 request: 00 00 00 0C 00 12 00 00 00 00 00 2A 00 02 63 31
+127.0.0.1:29092 Metadata supported: 0..13; selecting v7
+127.0.0.1:39092 ApiVersions v0 request: 00 00 00 0C 00 12 00 00 00 00 00 2A 00 02 63 31
+127.0.0.1:39092 Metadata supported: 0..13; selecting v7

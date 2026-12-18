@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 390" role="img" aria-labelledby="title desc">
+<title id="title">Fetch returns when enough data arrives</title><desc id="desc">Client sends t=0: Fetch; min 1024 B, wait 500 ms; Broker returns t=200 ms: eligible data reaches 1500 B; respond; Client sends Next Fetch advances the offset</desc><style>
+:root { color-scheme: light dark; --bg:#fbf9f4; --ink:#1f1d1a; --muted:#69635a; --line:#a3401a; --box:#f3efe6; }
+@media (prefers-color-scheme:dark) { :root { --bg:#191918; --ink:#eee9df; --muted:#c0b9ad; --line:#eea27c; --box:#282724; } }
+.bg { fill:var(--bg) } .box { fill:var(--box);stroke:var(--muted) }
+text { fill:var(--ink);font:21px system-ui,sans-serif } .small { font-size:20px;fill:var(--muted) }
+.line { stroke:var(--line);stroke-width:2;fill:none } .life { stroke:var(--muted);stroke-dasharray:4 4;fill:none }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--line)"/></marker></defs>
+<rect class="bg" width="420" height="390"/><text x="85" y="30" text-anchor="middle" class="">Consumer</text><text x="335" y="30" text-anchor="middle" class="">Data broker</text><path class="life" d="M45 65v310M375 65v310"/><text x="210" y="90" text-anchor="middle" class="">t=0: Fetch; min 1024 B, wait 500</text><text x="210" y="116" text-anchor="middle" class="">ms</text><path class="line" d="M45 135H375" marker-end="url(#arrow)"/><text x="210" y="190" text-anchor="middle" class="">t=200 ms: eligible data reaches</text><text x="210" y="216" text-anchor="middle" class="">1500 B; respond</text><path class="line" d="M375 235H45" marker-end="url(#arrow)"/><text x="210" y="290" text-anchor="middle" class="">Next Fetch advances the offset</text><path class="line" d="M45 335H375" marker-end="url(#arrow)"/></svg>
