@@ -62,7 +62,9 @@ for y, heading, detail in [
  (519,'Broker 3','orders-0 leader; orders-1,2 follower')]:
     body += f'<path class="line" d="M18 {y+65}H40" marker-end="url(#arrow)"/>'
     body += f'<rect class="box" x="40" y="{y}" width="368" height="138" rx="4"/>'
-    body += lines(heading,224,y+30,29)+lines(detail,224,y+70,29,'small')
+    heading_count = len(textwrap.wrap(heading,29,break_long_words=False))
+    detail_y = y + 44 + 26 * heading_count
+    body += lines(heading,224,y+30,29)+lines(detail,224,detail_y,29,'small')
 body += '<rect class="box" x="12" y="705" width="396" height="170" rx="4"/>'
 body += lines('KRaft control plane',210,738)
 body += lines('Three voters; one active controller. Roles can share the broker machines.',210,778,33,'small')
@@ -123,3 +125,14 @@ flow('failure','Reroute after partition leadership changes',[
  ('KRaft elects Broker 1 as leader','Assume broker 1 is an eligible in-sync replica'),
  ('Client → surviving broker','Metadata refresh: orders-0 → Broker 1, epoch 9'),
  ('Client → Broker 1','Connect if needed; retry subject to deadline and retry safety')])
+
+# Catch wrapped labels colliding in a text column before publishing generated SVGs.
+import xml.etree.ElementTree as ET
+for file in OUT.glob('*.svg'):
+    root = ET.parse(file).getroot()
+    columns = {}
+    for node in root.findall('{http://www.w3.org/2000/svg}text'):
+        columns.setdefault(node.attrib['x'], []).append(float(node.attrib['y']))
+    for positions in columns.values():
+        positions.sort()
+        assert all(b-a >= 26 for a,b in zip(positions,positions[1:])), file
