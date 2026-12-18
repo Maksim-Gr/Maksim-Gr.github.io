@@ -2,6 +2,7 @@
 // Usage: node build.mjs [--drafts]
 
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
@@ -198,8 +199,18 @@ for (const p of posts) {
     if (unpublishedUrls.has(url)) return `<span class="soon">${text} (coming soon)</span>`;
     throw new Error(`posts/${p.dir}/post.md links to ${url}, which doesn't exist`);
   });
-  p.html = resolve(p.html);
-  p.excerpt = resolve(p.excerpt);
+  // A changed diagram gets a new URL, bypassing cached copies in browsers/CDNs.
+  const versionDiagrams = (html) => html.replace(/src="([^"]+\.svg)"/g, (original, src) => {
+    const relative = src.startsWith(p.url) ? src.slice(p.url.length) : src;
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(relative)) return original;
+    const folder = path.resolve(postsDir, p.dir);
+    const file = path.resolve(folder, relative);
+    if (!file.startsWith(`${folder}${path.sep}`) || !fs.existsSync(file)) return original;
+    const version = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 12);
+    return `src="${src}?v=${version}"`;
+  });
+  p.html = versionDiagrams(resolve(p.html));
+  p.excerpt = versionDiagrams(resolve(p.excerpt));
 }
 
 const seriesParts = (p) => [...posts, ...unpublished.map((q) => ({ ...q, unpublished: true }))]

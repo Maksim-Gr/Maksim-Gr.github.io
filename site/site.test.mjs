@@ -112,7 +112,7 @@ test('build and exporter agree on drafts, series, assets, and explicit tags', (t
     assert.equal(fs.existsSync(path.join(out, 'posts/example', directory)), false);
   }
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /src="\/posts\/example\/images\/chart.svg"/);
+  assert.match(home, /src="\/posts\/example\/images\/chart.svg\?v=[a-f0-9]{12}"/);
   assert.match(home, /coming soon/);
   assert.match(home, /href="\/series\/">Series<\/a>/);
   assert.match(home, /Part 1 of <a href="\/series\/example\/">Example<\/a>/);
@@ -128,7 +128,11 @@ test('build and exporter agree on drafts, series, assets, and explicit tags', (t
   assert.match(exported, /tags: clickhouse, kafka, database, dataengineering/);
   assert.match(exported, /https:\/\/maksim-gr.github.io\/posts\/example\/images\/chart.svg/);
   assert.equal(fs.readdirSync(path.join(root, 'devto')).length, 1);
+  const originalImage = home.match(/src="([^"]+chart\.svg[^"]*)"/)[1];
+  fs.writeFileSync(path.join(folder, 'images/chart.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><title>Updated</title></svg>');
   run('build.mjs', '--drafts');
+  const updatedImage = fs.readFileSync(path.join(out, 'index.html'), 'utf8').match(/src="([^"]+chart\.svg[^"]*)"/)[1];
+  assert.notEqual(updatedImage, originalImage, 'changed SVG content must get a fresh image URL');
   assert.equal(checkLinks(out).pages, 8);
   assert.match(fs.readFileSync(path.join(out, 'posts/next/index.html'), 'utf8'), /Previous: <a href="\/posts\/example\//);
   assert.match(fs.readFileSync(path.join(out, 'posts/example/index.html'), 'utf8'), /Next in/);
