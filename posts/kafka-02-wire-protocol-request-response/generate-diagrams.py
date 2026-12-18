@@ -58,7 +58,7 @@ body += lines('Producer and analytics-group',210,48)
 body += lines('Direct connections to brokers',210,83,32,'small')
 for y, heading, detail in [
  (175,'Broker 1 — bootstrap','orders-1 leader; orders-0,2 follower'),
- (347,'Broker 2 — coordinator example','orders-2 leader; orders-0,1 follower'),
+ (347,'Broker 2 — group coordinator','orders-2 leader; orders-0,1 follower'),
  (519,'Broker 3','orders-0 leader; orders-1,2 follower')]:
     body += f'<path class="line" d="M18 {y+65}H40" marker-end="url(#arrow)"/>'
     body += f'<rect class="box" x="40" y="{y}" width="368" height="138" rx="4"/>'
