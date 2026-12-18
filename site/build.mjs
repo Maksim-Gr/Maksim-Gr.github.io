@@ -104,7 +104,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 <body>
 <header class="site">
   <a class="name" href="/">${escapeHtml(SITE.title)}</a>
-  <nav><a href="/">Posts</a><a href="/topics/">Topics</a></nav>
+  <nav><a href="/">Posts</a><a href="/series/">Series</a><a href="/topics/">Topics</a></nav>
 </header>
 <main>
 ${body}
@@ -136,7 +136,7 @@ function postEntries(posts) {
   return posts.map((p) => {
     const meta = [
       `<time datetime="${p.date}">${p.date}</time>`,
-      p.series ? `Part ${p.part} of <em>${escapeHtml(p.series)}</em>` : '',
+      p.series ? `Part ${p.part} of <a href="/series/${slugify(p.series)}/">${escapeHtml(p.series)}</a>` : '',
       `${p.minutes} min read`,
       topicLinks(p.tags),
       p.draft ? '<span class="draft">draft</span>' : '',
@@ -288,7 +288,12 @@ writeFile('index.html', layout({
 }));
 
 // Landing pages include planned titles, without publishing draft article pages.
-for (const name of new Set(posts.filter((p) => p.series).map((p) => p.series))) {
+const seriesNames = [...new Set(posts.filter((p) => p.series).map((p) => p.series))].sort();
+writeFile('series/index.html', layout({
+  title: 'Series', description: `Article series on ${SITE.title}`, url: '/series/',
+  body: `<h1>Series</h1><p>Read related articles in order.</p><ul class="topics">${seriesNames.map((name) => `<li><a href="/series/${slugify(name)}/">${escapeHtml(name)}</a></li>`).join('')}</ul>`,
+}));
+for (const name of seriesNames) {
   const parts = seriesParts({ series: name });
   writeFile(`series/${slugify(name)}/index.html`, layout({
     title: name, description: `Articles in ${name}`, url: `/series/${slugify(name)}/`,
